@@ -1,7 +1,0 @@
-{
-  "roster": "staff",
-  "fileDateOffsetDays": 1,
-  "encoding": "gbk",
-  "lineEnding": "CRLF",
-  "row": "${date}\t${timeSeconds}\t${attendanceCard}\t${employeeId}\t${name}\t示例"
-}

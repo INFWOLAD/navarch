@@ -18,21 +18,22 @@ node index.js --version
 node server.js
 ```
 
-初始化会在各模板所在目录创建本地文件，已有文件会保留。
+初始化会在各模板所在目录创建本地文件，已有文件会保留。若已存在自定义名册或导出格式，对应目录会跳过示例初始化。
 
 | 仓库模板 | 本地文件 |
 | --- | --- |
 | `config.template.js` | `config.js` |
-| `users/template.xlsx` | `users/staff.xlsx` |
-| `users/contractor.template.xlsx` | `users/contractor.xlsx` |
-| `template/*.template.json` | 同目录下去掉 `.template` 的六份 JSON |
+| `users/template.xlsx` | `users/roster.xlsx` |
+| `template/template.json` | `template/attendance.json` |
+
+可在相应目录中添加任意数量的 XLSX 名册和 JSON 导出格式，文件名无需包含人员类别或时间段。面板按文件列出选项，默认仅创建一条关闭的任务。查询会搜索所有实际名册，请移除重复人员。以 `template.xlsx` 或 `template.json` 命名的样板和旧版 `*.template.*` 样板不会列入选项。
 
 管理页面默认自动打开 [本机面板](http://127.0.0.1:9527)，加 `--no-open` 可关闭自动打开。页面没有登录验证，仅在可信本机使用，请勿转发端口。
 
 ## 部署
 
 1. 在 `config.js` 填写考勤机、输出目录、SFTP 和加签机器人配置。面板保存的 `config.local.json` 会按配置组覆盖默认值。两者都是明文文件，请限制读取权限。SFTP 默认端口 22，首次连接请核对主机指纹。仅在确需兼容旧网关时填写 `webhook.legacyTlsHost`，值为网关主机名。
-2. 在 `users/` 替换名册。第一张表按姓名、工号、项目组、考勤 IC 卡排列，首行为表头。工号和卡号建议使用文本格式。员工昨日模板需要卡号。员工示例第二张表按第一列姓名排除人员。
+2. 在 `users/` 替换名册。第一张表按姓名、工号、项目组、考勤 IC 卡排列，首行为表头。工号和卡号建议使用文本格式。仅当格式使用 `${attendanceCard}` 时才需要卡号。名册的第二张表按第一列姓名排除人员。
 3. 在 `template/` 核对文件日期偏移、字段、分隔符和固定文本。示例使用 GBK 和 CRLF，含虚构固定文本，部署前按接收方规范修改。
 4. 运行 `node index.js --check` 进行预校验。这会访问配置的服务，并在 SFTP 目录写入、检查和删除临时文件。
 
@@ -43,19 +44,12 @@ node server.js
 以下示例适用于 PowerShell 和 Bash。Windows cmd 请把文件名的单引号换成双引号。
 
 ```sh
-node index.js --fileName 'staff-daily-${date}.txt' --oaMatch users/staff.xlsx --date -1 --fileTemplate staff-yesterday
+node index.js --fileName 'attendance-${date}.txt' --oaMatch users/roster.xlsx --date -1 --fileTemplate attendance
 ```
 
-| 模板 | 名册 | 日期 | 文件名示例 |
-| --- | --- | --- | --- |
-| staff-yesterday | users/staff.xlsx | -1 | staff-daily-${date}.txt |
-| staff-morning | users/staff.xlsx | 0 | staff-morning-${date}.txt |
-| staff-afternoon | users/staff.xlsx | 0 | staff-afternoon-${date}.txt |
-| contractor-yesterday | users/contractor.xlsx | -1 | contractor-daily-${date}.txt |
-| contractor-morning | users/contractor.xlsx | 0 | contractor-morning-${date}.txt |
-| contractor-afternoon | users/contractor.xlsx | 0 | contractor-afternoon-${date}.txt |
+`--oaMatch` 和 `--fileTemplate` 可自由搭配。`--check` 分别校验名册和模板，面板的名册校验会额外检查所选模板要求的字段。
 
-`--date` 也支持 YYYYMMDD。昨日模板的文件日期为考勤日期加一天。文件名中的 `${date-1}` 和 `${date+1}` 在文件日期基础上偏移，不改变查询日期。早晚模板都查询选定日期的可用记录。
+`--date` 支持 0（当日）、-1（昨日）和 YYYYMMDD。文件日期默认等于考勤日期，可通过模板中的 `fileDateOffsetDays` 调整。文件名支持 `${date-1}` 和 `${date+1}`，不改变查询日期。
 
 所有考勤机拉取成功后才生成文件。加 `--upload` 才上传并复核远端文件，空文件也可上传。上传失败会保留本地文件。`--silence` 屏蔽成功通知，失败通知仍受配置控制。
 

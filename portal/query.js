@@ -1,5 +1,6 @@
 'use strict';
 
+const { rosterFiles } = require('../lib/catalog');
 const { join } = require('node:path');
 const { loadRoster, selectDate, datesFor } = require('../lib/export');
 const { pullAttendance } = require('../lib/device');
@@ -15,9 +16,9 @@ function parseTime(value) {
 
 async function readPeople() {
   const people = [];
-  for (const roster of ['staff','contractor']) {
-    const { people: list, excludes } = await loadRoster(join(__dirname,'..','users',roster+'.xlsx'),
-      {roster, row:'${employeeId}'},()=>{});
+  for (const file of rosterFiles()) {
+    const { people: list, excludes } = await loadRoster(join(__dirname,'..',file),
+      {row:'${employeeId}'},()=>{});
     for (const person of list.values()) {
       people.push({ name:person.name.trim(), oa:person.employeeId.trim(), excluded:excludes.has(person.name) });
     }
@@ -32,7 +33,7 @@ async function queryAttendance({oa,from,to}, {rosters=readPeople, pull=pullAtten
   if (start > end) throw Error('开始时间不能晚于结束时间');
   const people = await rosters();
   const matches = people.filter(p=>p.oa.toUpperCase() === oa.trim().toUpperCase());
-  if (!matches.length) throw Error('员工和外协名册中均未找到该 OA 工号');
+  if (!matches.length) throw Error('名册中未找到该 OA 工号');
   const [person] = matches;
   if (matches.length !== 1 || people.some(p=>p!==person && p.name===person.name)) {
     throw Error('名册中存在同名或重复工号，无法唯一确定人员');

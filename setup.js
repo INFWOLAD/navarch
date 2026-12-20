@@ -3,6 +3,8 @@
 const { constants, copyFileSync, mkdirSync } = require('node:fs');
 const { join, dirname } = require('node:path');
 
+const { rosterFiles, templateFiles } = require('./lib/catalog');
+
 function install(source, target) {
   const dest = join(__dirname, target);
   mkdirSync(dirname(dest), { recursive: true, mode: 0o700 });
@@ -16,11 +18,5 @@ function install(source, target) {
 }
 
 install('config.template.js', 'config.js');
-install('users/template.xlsx', 'users/staff.xlsx');
-install('users/contractor.template.xlsx', 'users/contractor.xlsx');
-for (const type of ['staff', 'contractor']) {
-  for (const period of ['yesterday', 'morning', 'afternoon']) {
-    const base = 'template/' + type + '-' + period;
-    install(base + '.template.json', base + '.json');
-  }
-}
+if (!rosterFiles().length) install('users/template.xlsx', 'users/roster.xlsx');
+if (!templateFiles().length) install('template/template.json', 'template/attendance.json');

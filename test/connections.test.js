@@ -86,12 +86,12 @@ test('拒绝无效配置，保持磁盘原状', t=>{
 });
 
 test('文件预览支持昨日、日期加减、闰年、跨年以及非法模板拦截',()=>{
-  assert.equal(outputName('staff-yesterday','staff-daily-${date}.txt','20261209'),'staff-daily-2026-12-10.txt');
-  assert.equal(outputName('contractor-yesterday','${date-1}-${date+1}-${dataDateCompact}.txt','20261231'),'2026-12-31-2027-01-02-20261231.txt');
-  assert.equal(outputName('staff-morning','${date+1}.txt','20240228'),'2024-02-29.txt');
+  assert.equal(outputName('attendance','attendance-${date}.txt','20261209'),'attendance-2026-12-09.txt');
+  assert.equal(outputName('attendance','${date-1}-${date+1}-${dataDateCompact}.txt','20261231'),'2026-12-30-2027-01-01-20261231.txt');
+  assert.equal(outputName('attendance','${date+1}.txt','20240228'),'2024-02-29.txt');
   assert.throws(()=>outputName('../config','demo.txt','20261209'));
-  assert.throws(()=>outputName('contractor-morning','${fake}.txt','20261209'));
-  assert.throws(()=>outputName('contractor-morning','demo.txt','20260229'));
+  assert.throws(()=>outputName('attendance','${fake}.txt','20261209'));
+  assert.throws(()=>outputName('attendance','demo.txt','20260229'));
 });
 
 test('面板接口免令牌且拦截跨站表单，配置读写不泄露口令，组件库样式随服务加载',async t=>{
@@ -113,6 +113,6 @@ test('面板接口免令牌且拦截跨站表单，配置读写不泄露口令�
   const saved=await post('/connections',{group:'sftp',revision:state.revision,value:{...state.sftp,password:'new-password'}});
   assert.equal(saved.status,200);
   assert.doesNotMatch(await saved.text(),/new-password|dev-pass|robot-secret|my-token/);
-  const result=await post('/preview',{task:{fileTemplate:'contractor-afternoon',fileName:'a-${date}.txt'},date:'20261231'});
+  const result=await post('/preview',{task:{fileTemplate:'attendance',fileName:'a-${date}.txt'},date:'20261231'});
   assert.deepEqual(await result.json(),{name:'a-2026-12-31.txt'});
 });

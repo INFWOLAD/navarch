@@ -1,7 +1,7 @@
 'use strict';
 
 const { join } = require('node:path');
-const { root, presets, rosterFiles } = require('./schedule');
+const { root, templateFiles, rosterFiles } = require('./schedule');
 const { loadTemplate } = require('../lib/template');
 const { loadRoster, datesFor, selectDate } = require('../lib/export');
 const { checkAttendanceDevice } = require('../lib/device');
@@ -11,7 +11,7 @@ const { testSftpConnection } = require('../lib/sftp');
 const log = () => {};
 
 async function validateFile({kind,fileTemplate,oaMatch}) {
-  if (!presets.some(p=>p.id===fileTemplate)) throw Error('请选择内置模板');
+  if (!templateFiles().includes(fileTemplate)) throw Error('请选择有效模板');
   const { template } = await loadTemplate(join(root,'template',fileTemplate+'.json'));
   if (kind==='template') {
     return {ok:true,message:`模板有效 · ${template.encoding.toUpperCase()} · ${template.lineEnding} · 日期偏移 ${template.fileDateOffsetDays} 天`};

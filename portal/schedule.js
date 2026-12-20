@@ -2,25 +2,23 @@
 
 const { DatabaseSync } = require('node:sqlite');
 const { randomUUID } = require('node:crypto');
-const { mkdirSync, readFileSync, readdirSync } = require('node:fs');
+const { mkdirSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 const { selectDate, datesFor, formatFileName } = require('../lib/export');
 
 const root = path.resolve(__dirname, '..');
 const minute = 60000;
 const day = 1440 * minute;
-const presets = [
-  ['staff-yesterday', '员工昨日', '00:10', 'staff-daily'],
-  ['contractor-yesterday', '外协昨日', '00:15', 'contractor-daily'],
-  ['staff-morning', '员工早间', '09:00', 'staff-morning'],
-  ['contractor-morning', '外协早间', '09:05', 'contractor-morning'],
-  ['staff-afternoon', '员工晚间', '18:00', 'staff-afternoon'],
-  ['contractor-afternoon', '外协晚间', '18:05', 'contractor-afternoon'],
-].map(([id, name, time, prefix]) => ({
-  id, name, time: time + ':00', fileName: prefix + '-${date}.txt', fileTemplate: id,
-  oaMatch: 'users/' + id.split('-')[0] + '.xlsx', date: id.endsWith('yesterday') ? '-1' : '0',
-  enabled: false, upload: false, silence: true, fallback: true, delay: 2, window: 30, retries: 3,
-}));
+const { rosterFiles, templateFiles } = require('../lib/catalog');
+
+function defaultTask(templates = templateFiles(), rosters = rosterFiles()) {
+  const fileTemplate = templates[0] ?? '';
+  return {
+    id: 'attendance', name: '每日考勤', time: '00:10:00', fileName: 'attendance-${date}.txt',
+    fileTemplate, oaMatch: rosters[0] ?? '', date: '-1',
+    enabled: false, upload: false, silence: true, fallback: true, delay: 2, window: 30, retries: 3,
+  };
+}
 
 // 旧计划只有时、分。仅在读写时规范格式，保留历史执行记录和生效时间。
 function normalizeTime(value) {
@@ -36,36 +34,23 @@ function parseTask(json) {
   return t;
 }
 
-function rosterFiles(directory = path.join(root, 'users')) {
-  try {
-    return readdirSync(directory, { withFileTypes:true })
-      .filter(entry => entry.isFile() && !/^(?:contractor\.)?template\.xlsx$/i.test(entry.name) && !/^(?:~\$|\.)/.test(entry.name) &&
-        !/[\\:\x00-\x1f]/.test(entry.name) && /\.xlsx$/i.test(entry.name))
-      .map(entry => 'users/' + entry.name)
-      .sort((a,b)=>a.localeCompare(b,'zh-CN'));
-  } catch (err) {
-    if (err.code === 'ENOENT') return [];
-    throw err;
-  }
-}
-
-function validate(t, previousRoster) {
+function validate(t, previous) {
   normalizeTime(t.time);
   // 名册在部署后被移走时，仍允许原任务关停；启用和执行始终需要有效文件。
-  const disabling = t.enabled === false && previousRoster && t.oaMatch === previousRoster;
+  const disabling = t.enabled === false && previous && t.oaMatch === previous.oaMatch && t.fileTemplate === previous.fileTemplate;
   if (!disabling && !rosterFiles().includes(t.oaMatch)) throw Error('请在 users 目录选择有效的 XLSX 名册');
-  if (!presets.some(p => p.id === t.fileTemplate)
+  if ((!disabling && !templateFiles().includes(t.fileTemplate))
     || !['0', '-1'].includes(t.date)
     || typeof t.name !== 'string' || !t.name.trim() || t.name.length > 60
     || ['enabled','upload','silence','fallback'].some(k => typeof t[k] !== 'boolean')
     || ![t.delay,t.window,t.retries].every(Number.isInteger) || t.delay < 0 || t.window < 1
     || t.window > 1440 || t.retries < 0 || t.retries > 3) throw Error('请检查任务参数，最大允许延迟应为 1 至 1440 分钟，重试次数应为 0 至 3 次');
   if (t.fallback && t.window <= t.delay) throw Error('最大允许延迟须大于兜底接管延迟');
-  outputName(t.fileTemplate, t.fileName, '20261219');
+  if (!disabling || templateFiles().includes(t.fileTemplate)) outputName(t.fileTemplate, t.fileName, '20261219');
 }
 
 function outputName(template, pattern, compactDate) {
-  if (!presets.some(t=>t.id===template)) throw Error('请选择有效模板');
+  if (!templateFiles().includes(template)) throw Error('请选择有效模板');
   if (typeof compactDate!=='string' || !/^\d{8}$/.test(compactDate)) throw Error('请选择考勤日期');
   const date = selectDate(compactDate);
   const {fileDateOffsetDays} = JSON.parse(readFileSync(path.join(root,'template',template+'.json'),'utf8'));
@@ -104,7 +89,8 @@ function open(file = path.join(root, 'data', 'scheduler.db')) {
   transaction(db, () => {
     if (!db.prepare('SELECT 1 FROM tasks LIMIT 1').get()) {
       const insert = db.prepare('INSERT INTO tasks VALUES(?,?,?)');
-      for (const t of presets) insert.run(t.id, JSON.stringify(t), Date.now());
+      const t = defaultTask();
+      insert.run(t.id, JSON.stringify(t), Date.now());
     }
   });
   return db;
@@ -117,8 +103,8 @@ function tasks(db) {
 function save(db, t, now = Date.now(), expectedSince) {
   return transaction(db, () => {
     const previous = t.id && db.prepare('SELECT config,since FROM tasks WHERE id=?').get(t.id);
-    validate(t, previous && JSON.parse(previous.config).oaMatch);
-    const config = Object.fromEntries(Object.keys(presets[0]).map(k => [k, t[k]]));
+    validate(t, previous && JSON.parse(previous.config));
+    const config = Object.fromEntries(Object.keys(defaultTask([], [])).map(k => [k, t[k]]));
     config.time = normalizeTime(t.time);
     if (!t.id) config.id = randomUUID();
     else {
@@ -220,4 +206,4 @@ function argsFor({task: t, date}) {
     '--fileTemplate', t.fileTemplate, ...(t.upload ? ['--upload'] : []), ...(t.silence ? ['--silence'] : [])];
 }
 
-module.exports = { root, open, tasks, save, claim, manualRun, argsFor, presets, outputName, rosterFiles };
+module.exports = { root, open, tasks, save, claim, manualRun, argsFor, defaultTask, templateFiles, outputName, rosterFiles };

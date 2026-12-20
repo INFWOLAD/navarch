@@ -49,10 +49,4 @@ node_modules/
 # Keep the parent directories visible so Git can include only these public templates.
 !/config.template.js
 !/users/template.xlsx
-!/users/contractor.template.xlsx
-!/template/contractor-afternoon.template.json
-!/template/contractor-morning.template.json
-!/template/contractor-yesterday.template.json
-!/template/staff-afternoon.template.json
-!/template/staff-morning.template.json
-!/template/staff-yesterday.template.json
+!/template/template.json

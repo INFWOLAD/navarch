@@ -188,7 +188,7 @@ fieldset{min-width:0;padding:0;border:0}
 <main>
 <section id="search" hidden>
 <h1>考勤记录查询</h1>
-<p class="muted">按员工、外协名册中的 OA 工号实时查询所有考勤机。起止时间均为北京时间，含首尾秒。保留同一分钟的多次打卡。</p>
+<p class="muted">按 users 目录下所有名册中的 OA 工号实时查询所有考勤机。起止时间均为北京时间，含首尾秒。保留同一分钟的多次打卡。</p>
 <form id="searchForm" autocomplete="off">
 <label class="date-field">OA 工号<input class="input" id="oa" type="text" required maxlength="128" placeholder="请输入完整工号"></label>
 <label class="date-field">开始时间<input class="input" id="from" type="datetime-local" step="1" required></label>
@@ -376,7 +376,9 @@ async function validateSelection(kind,trigger) {
 function show(task) {
   resetValidation();
   current=task;
-  picker($('pick-fileTemplate'),'fileTemplate','模板',data.presets.map(p=>[p.id,p.name]),task.fileTemplate);
+  const templates=data.templates.map(name=>[name,name]);
+  if(!data.templates.includes(task.fileTemplate)) templates.unshift([task.fileTemplate,'文件缺失 · '+task.fileTemplate]);
+  picker($('pick-fileTemplate'),'fileTemplate','模板',templates,task.fileTemplate);
   const rosters=data.rosters.map(path=>[path,path.slice(6)]);
   if(!data.rosters.includes(task.oaMatch)) rosters.unshift([task.oaMatch,'文件缺失 · '+task.oaMatch.slice(6)]);
   picker($('pick-oaMatch'),'oaMatch','名册',rosters,task.oaMatch);
@@ -392,7 +394,7 @@ function show(task) {
   $('editor').showModal();
   $('editor').scrollTop=0;
 }
-$('add').onclick=()=>{if(data)show({...data.presets[0],id:'',name:'新任务',fileName:'new-${date}.txt'});};
+$('add').onclick=()=>{if(data)show({...data.defaults,id:'',name:'新任务',fileName:'new-${date}.txt'});};
 $('close').onclick=()=>$('editor').close();
 async function submit(path) {
   if ($('save').disabled || !form.reportValidity()) return;

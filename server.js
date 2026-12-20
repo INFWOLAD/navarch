@@ -6,7 +6,7 @@ const { openPanel, url } = require('./portal/browser');
 const { queryAttendance } = require('./portal/query');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { open, tasks, save, manualRun, presets, outputName, rosterFiles } = require('./portal/schedule');
+const { open, tasks, save, manualRun, defaultTask, templateFiles, outputName, rosterFiles } = require('./portal/schedule');
 const { tick } = require('./portal/runner');
 
 const { validateFile, probe } = require('./portal/checks');
@@ -45,7 +45,9 @@ function createPanel(db, config = connections(), query = queryAttendance) {
       if (req.method === 'GET' && req.url === '/status') {
         const runs = db.prepare(`SELECT id,config,due,date,source,state,attempts,detail,logfile,updated,manual
           FROM runs ORDER BY updated DESC LIMIT 100`).all().map(({config,...r}) => ({...r,name: JSON.parse(config).name}));
-        return res.end(JSON.stringify({ tasks: tasks(db), runs, presets, rosters:rosterFiles(), checks:checks() }));
+        const templates = templateFiles();
+        const rosters = rosterFiles();
+        return res.end(JSON.stringify({ tasks: tasks(db), runs, defaults:defaultTask(templates, rosters), templates, rosters, checks:checks() }));
       }
       if (req.method !== 'POST' || !['/save','/run','/preview','/connections','/query','/validate','/probe'].includes(req.url)) return res.writeHead(404).end();
       let body = '';

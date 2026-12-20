@@ -17,7 +17,7 @@ const required = ['fileName', 'oaMatch', 'date', 'fileTemplate'];
 const switches = ['upload', 'check', 'silence'];
 const help = `用法
   node index.js --version
-  node index.js --fileName 'staff-daily-\${date}.txt' --oaMatch users/staff.xlsx --date -1 --fileTemplate staff-yesterday
+  node index.js --fileName 'attendance-\${date}.txt' --oaMatch users/roster.xlsx --date -1 --fileTemplate attendance
   node index.js --check
 
 四项参数必填。--date 支持 YYYYMMDD、-1、0。

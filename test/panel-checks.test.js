@@ -23,13 +23,13 @@ test('名册目录自动发现实际 XLSX，排除临时文件、隐藏文件、
   for(const file of ['项目组 A.XLSX','~$临时.xlsx','.备份.xlsx','名单.xls']) writeFileSync(join(dir,file),'');
   mkdirSync(join(dir,'sub.xlsx'));
   assert.deepEqual(rosterFiles(dir),['users/项目组 A.XLSX']);
-  const payload={kind:'roster',fileTemplate:'staff-morning',oaMatch:'../users/staff.xlsx'};
+  const payload={kind:'roster',fileTemplate:'attendance',oaMatch:'../users/roster.xlsx'};
   await assert.rejects(validateFile(payload),/有效的 XLSX/);
-  await assert.rejects(validateFile({...payload,kind:'template',fileTemplate:'../config'}),/内置模板/);
+  await assert.rejects(validateFile({...payload,kind:'template',fileTemplate:'../config'}),/有效模板/);
   const result=await validateFile({...payload,kind:'template'});
   assert.match(result.message,/GBK.*CRLF/);
-  assert((await validateFile({...payload,oaMatch:'users/staff.xlsx'})).ok);
-  await assert.rejects(validateFile({...payload,fileTemplate:'staff-yesterday',oaMatch:'users/contractor.xlsx'}),/考勤IC卡/);
+  assert((await validateFile({...payload,oaMatch:'users/roster.xlsx'})).ok);
+  await assert.rejects(validateFile({...payload,oaMatch:'users/template.xlsx'}),/有效的 XLSX/);
 });
 
 test('主调度实时心跳与兜底独立，连接测试读取未保存的设备设置并逐台反馈',async t=>{
@@ -97,4 +97,32 @@ test('已保存的名册被移走时仍能关停任务，但不能重新开启�
     assert.throws(()=>save(db,task),/有效的 XLSX/);
     assert.throws(()=>manualRun(db,paused,'20261220'),/有效的 XLSX/);
   } finally { db.close(); }
+});
+
+test('只放样板时没有可选文件，自定义名册和格式按各自目录动态发现', t => {
+  const { templateFiles } = require('../lib/catalog');
+  const dir = temp(t);
+  for (const name of ['template.xlsx','template.json','old.template.json','old.template.xlsx','.hidden.json','~$temp.xlsx']) {
+    writeFileSync(join(dir, name), '');
+  }
+  assert.deepEqual(templateFiles(dir), []);
+  assert.deepEqual(rosterFiles(dir), []);
+  for (const name of ['A.xlsx','B.xlsx','C.xlsx','报表 A.json','报表 B.json']) {
+    writeFileSync(join(dir, name), '');
+  }
+  assert.deepEqual(templateFiles(dir), ['报表 A', '报表 B']);
+  assert.deepEqual(rosterFiles(dir), ['users/A.xlsx','users/B.xlsx','users/C.xlsx']);
+});
+
+test('模板移走后可停用原任务，但不能继续手动执行或启用', t => {
+  const { tasks, save, manualRun } = require('../portal/schedule');
+  const db = open(':memory:');
+  t.after(() => db.close());
+  const task = { ...tasks(db)[0], enabled:true, fileTemplate:'removed' };
+  delete task.since;
+  db.prepare('UPDATE tasks SET config=? WHERE id=?').run(JSON.stringify(task), task.id);
+  save(db, { ...task, enabled:false });
+  assert.equal(tasks(db)[0].enabled, false);
+  assert.throws(() => save(db, task));
+  assert.throws(() => manualRun(db, task, '20261220'));
 });

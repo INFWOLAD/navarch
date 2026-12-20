@@ -27,8 +27,8 @@ test('兜底延迟和跨日日期，成功后修改时间也不二次领取', t=
   assert.equal(claim(db,'fallback',due+minute).length,0);
   const [job] = claim(db,'fallback',due+2*minute);
   assert.equal(job.date,'2026-12-08');
-  assert.deepEqual(argsFor(job), ['--fileName','staff-daily-${date}.txt','--oaMatch','users/staff.xlsx',
-    '--date','20261208','--fileTemplate','staff-yesterday','--upload','--silence']);
+  assert.deepEqual(argsFor(job), ['--fileName','attendance-${date}.txt','--oaMatch','users/roster.xlsx',
+    '--date','20261208','--fileTemplate','attendance','--upload','--silence']);
   const hooks = tracker(db,job);
   hooks.beforeUpload('file');
   hooks.done({fileName:'file',uploaded:true,recordCount:0});
@@ -95,7 +95,7 @@ test('面板免令牌、读取与保存，不允许跨站请求',async t=>{
   const headers={'content-type':'application/json'};
   assert.equal((await fetch(url+'/status',{headers:{...headers,origin:'http://example.org'}})).status,403);
   const {tasks:list}=await (await fetch(url+'/status',{headers})).json();
-  assert.equal(list.length,6);
+  assert.equal(list.length,1);
   assert(list.every(t=>!t.enabled && !t.upload));
   const task={...list[0],time:'10:29'};
   assert.equal((await fetch(url+'/save',{method:'POST',headers,body:JSON.stringify({task})})).status,200);
@@ -146,7 +146,7 @@ test('主调度已领取时兜底跳过，同一任务当天改时间仍跳过�
   const clock = Date.parse('2026-12-09T09:00:00+08:00');
   const db = open(':memory:');
   t.after(()=>db.close());
-  const task = {...tasks(db)[2],enabled:true,delay:0,upload:true};
+  const task = {...tasks(db)[0],time:'09:00',enabled:true,delay:0,upload:true};
   save(db,task,clock-minute);
   const [job] = claim(db,'primary',clock);
   assert.equal(claim(db,'fallback',clock).length,0);
@@ -186,7 +186,7 @@ test('未领取的任务改时间后按新配置执行，重复保存不取消�
   const now=Date.parse('2026-12-09T09:00:00+08:00');
   const db=open(':memory:');
   t.after(()=>db.close());
-  const task={...tasks(db)[2],enabled:true};
+  const task={...tasks(db)[0],time:'09:00',enabled:true};
   save(db,task,now-minute);
   assert.equal(claim(db,'fallback',now).length,0);
   save(db,task,now+1000);
@@ -225,7 +225,7 @@ test('停用期间上传失联仍标为待核查，只触发一次告警', t=>{
   assert.equal(db.prepare('SELECT state FROM runs').get().state,'unknown');
 });
 
-test('模拟双机，六项手动调度与独立 CLI 文件逐字节一致，模板和名册保持独立',async t=>{
+test('模拟双机，手动调度与独立 CLI 文件逐字节一致，模板和名册保持独立',async t=>{
   const {execFile}=require('node:child_process');
   const exec=require('node:util').promisify(execFile);
   const {readWorkbook}=require('../lib/xlsx');
@@ -248,7 +248,7 @@ test('模拟双机，六项手动调度与独立 CLI 文件逐字节一致，模
     attendance:{devices:[device,device],count:10,timeoutMs:1500,maxPages:3,encoding:'auto'}}));
   for (const task of local.tasks(db)) {
     const book=await readWorkbook(join(dir,task.oaMatch));
-    const excluded=new Set(task.oaMatch.includes('staff')?book.readColumns(1,1).map(r=>r.values[0]):[]);
+    const excluded=new Set(book.sheets.length>1?book.readColumns(1,1).map(r=>r.values[0]):[]);
     person=book.readColumns(0,4).find(r=>r.number>1 && r.values[0] && !excluded.has(r.values[0])).values[0];
     await exec(process.execPath,['index.js','--date','20261209','--oaMatch',task.oaMatch,
       '--fileTemplate',task.fileTemplate,'--fileName','reference.txt'],{cwd:dir});
@@ -256,7 +256,7 @@ test('模拟双机，六项手动调度与独立 CLI 文件逐字节一致，模
     assert.deepEqual(await tick(db,'manual',id),[true]);
     const expected=readFileSync(join(dir,'out/reference.txt'));
     assert(expected.length>0);
-    const file=task.fileName.replace('${date}',task.date==='-1'?'2026-12-10':'2026-12-09');
+    const file=task.fileName.replace('${date}','2026-12-09');
     assert.deepEqual(readFileSync(join(dir,'out',file)),expected,task.id);
     assert.equal(db.prepare('SELECT state FROM runs WHERE id=?').get(id).state,'success');
   }
