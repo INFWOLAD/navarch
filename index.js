@@ -5,7 +5,6 @@ const { appendFileSync, mkdirSync, openSync, closeSync } = require('node:fs');
 const { mkdir, rename, rm, writeFile } = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID, createHash } = require('node:crypto');
-const config = require('./lib/settings').settings();
 const { selectDate, datesFor, formatFileName, loadRoster, formatRows } = require('./lib/export');
 const { loadTemplate } = require('./lib/template');
 const { pullAttendance } = require('./lib/device');
@@ -90,6 +89,7 @@ async function main(hooks = {}, rawArgs = process.argv.slice(2)) {
     console.log(name + ' v' + version + '\n' + help);
     return;
   }
+  const config = require('./lib/settings').settings();
   if (require.main === module) console.log(banner({ mode: rawArgs.includes('--check') ? '配置预校验' : '考勤导出' }));
   const { filePath: logPath, write: log } = createLogger();
   const checkInvocation = rawArgs.some((argument) => /^--check(?:=|$)/.test(argument));

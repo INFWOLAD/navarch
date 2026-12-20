@@ -2,15 +2,15 @@
 
 const http = require('node:http');
 const { name, version, banner } = require('./lib/navarch');
-const { openPanel, url } = require('./admin/browser');
-const { queryAttendance } = require('./admin/query');
+const { openPanel, url } = require('./portal/browser');
+const { queryAttendance } = require('./portal/query');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { open, tasks, save, manualRun, presets, outputName, rosterFiles } = require('./admin/schedule');
-const { tick } = require('./admin/runner');
+const { open, tasks, save, manualRun, presets, outputName, rosterFiles } = require('./portal/schedule');
+const { tick } = require('./portal/runner');
 
-const { validateFile, probe } = require('./admin/checks');
-const { connections } = require('./admin/connections');
+const { validateFile, probe } = require('./portal/checks');
+const { connections } = require('./portal/connections');
 
 function createPanel(db, config = connections(), query = queryAttendance) {
   const checks = () => {
@@ -19,9 +19,9 @@ function createPanel(db, config = connections(), query = queryAttendance) {
     return rows;
   };
   let lastScan = 0;
-  const select = readFileSync(join(__dirname, 'admin/vendor/select-0.3.10.js'));
-  const css = readFileSync(join(__dirname, 'admin/vendor/basecoat-0.3.10.min.css'));
-  const page = readFileSync(join(__dirname, 'admin/index.html'), 'utf8')
+  const select = readFileSync(join(__dirname, 'portal/vendor/select-0.3.10.js'));
+  const css = readFileSync(join(__dirname, 'portal/vendor/basecoat-0.3.10.min.css'));
+  const page = readFileSync(join(__dirname, 'portal/index.html'), 'utf8')
     .replaceAll('{{name}}', name).replaceAll('{{version}}', version);
   const server = http.createServer(async (req, res) => {
     res.setHeader('Cache-Control','no-store');

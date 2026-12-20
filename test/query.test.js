@@ -4,10 +4,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter, once } = require('node:events');
 const { createServer } = require('node:http');
-const { openPanel, url } = require('../admin/browser');
-const { queryAttendance, parseTime } = require('../admin/query');
+const { openPanel, url } = require('../portal/browser');
+const { queryAttendance, parseTime } = require('../portal/query');
 const { createPanel } = require('../server');
-const { open } = require('../admin/schedule');
+const { open } = require('../portal/schedule');
 
 const params = {oa:' 00x7 ',from:'2026-12-09T08:00',to:'2026-12-09T08:00:59'};
 const person = {oa:'00X7',name:'测试人员'};

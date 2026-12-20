@@ -38,7 +38,7 @@ function launch(db, job) {
     }
     try {
       console.log(new Date().toISOString(), job.id, job.task.name, job.date);
-      const child = spawn(process.execPath, ['admin/worker.js', job.id, job.owner],
+      const child = spawn(process.execPath, ['portal/worker.js', job.id, job.owner],
         { cwd: root, stdio: ['ignore','inherit','inherit'], windowsHide: true });
       child.once('error', failed);
       child.once('exit', code => resolve(code === 0));

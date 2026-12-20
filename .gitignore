@@ -1,7 +1,8 @@
 # Deployment files, including local edits and backup copies
 /config*
-/template/*
+/user/*
 /users/*
+/template/*
 /data/
 /logs/
 /output/
@@ -45,7 +46,7 @@ Thumbs.db
 .vscode/
 .idea/
 node_modules/
-# Public templates only
+# Keep the parent directories visible so Git can include only these public templates.
 !/config.template.js
 !/users/template.xlsx
 !/users/contractor.template.xlsx

@@ -7,9 +7,9 @@ const { createServer } = require('node:http');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 const { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } = require('node:fs');
-const { validateFile, probe } = require('../admin/checks');
-const { connections } = require('../admin/connections');
-const { rosterFiles, open, claim } = require('../admin/schedule');
+const { validateFile, probe } = require('../portal/checks');
+const { connections } = require('../portal/connections');
+const { rosterFiles, open, claim } = require('../portal/schedule');
 const { createPanel } = require('../server');
 
 function temp(t) {
@@ -85,7 +85,7 @@ test('SFTP 和 Webhook 探测沿用凭据，拒绝向新主机转移密码，不
 });
 
 test('已保存的名册被移走时仍能关停任务，但不能重新开启或执行',()=>{
-  const {tasks,save,manualRun}=require('../admin/schedule');
+  const {tasks,save,manualRun}=require('../portal/schedule');
   const db=open(':memory:');
   try {
     const task={...tasks(db)[0],enabled:true,oaMatch:'users/removed-file.xlsx'};

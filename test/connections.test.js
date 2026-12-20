@@ -6,8 +6,8 @@ const { once } = require('node:events');
 const { mkdtempSync, readFileSync, writeFileSync, rmSync, readdirSync, cpSync } = require('node:fs');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
-const { connections } = require('../admin/connections');
-const { open, outputName } = require('../admin/schedule');
+const { connections } = require('../portal/connections');
+const { open, outputName } = require('../portal/schedule');
 const { createPanel } = require('../server');
 
 function fixture(t) {

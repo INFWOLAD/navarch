@@ -1,7 +1,7 @@
 'use strict';
 
-const { open } = require('./admin/schedule');
-const { tick } = require('./admin/runner');
+const { open } = require('./portal/schedule');
+const { tick } = require('./portal/runner');
 
 async function check() {
   const db = open();

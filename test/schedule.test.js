@@ -8,8 +8,8 @@ const { tmpdir } = require('node:os');
 const { once } = require('node:events');
 const { spawn } = require('node:child_process');
 const { createServer } = require('node:http');
-const { open, tasks, save, claim, argsFor, root } = require('../admin/schedule');
-const { tracker } = require('../admin/runner');
+const { open, tasks, save, claim, argsFor, root } = require('../portal/schedule');
+const { tracker } = require('../portal/runner');
 const { createPanel } = require('../server');
 const minute = 60000;
 const due = Date.parse('2026-12-09T23:59:00+08:00');
@@ -111,7 +111,7 @@ test('面板免令牌、读取与保存，不允许跨站请求',async t=>{
 test('并发启动两个兜底进程，模拟两台设备，仅生成一份文件，重复检查跳过',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'attendance-schedule-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  for(const item of ['admin','lib','index.js','fallback.js','template','users']) cpSync(join(root,item),join(dir,item),{recursive:true});
+  for(const item of ['portal','lib','index.js','fallback.js','template','users']) cpSync(join(root,item),join(dir,item),{recursive:true});
   let hits=0;
   const server=createServer((req,res)=>{hits++;res.end('found=0');}).listen(0,'127.0.0.1');
   await once(server,'listening');
@@ -199,7 +199,7 @@ test('未领取的任务改时间后按新配置执行，重复保存不取消�
 });
 
 test('手动执行和后台调度互不抢占，手动失败不自动重试', t=>{
-  const {manualRun}=require('../admin/schedule');
+  const {manualRun}=require('../portal/schedule');
   const {db,task}=fixture(t,{enabled:false});
   const id=manualRun(db,task,'20261208',due);
   assert.deepEqual(claim(db,'primary',due),[]);
@@ -231,9 +231,9 @@ test('模拟双机，六项手动调度与独立 CLI 文件逐字节一致，模
   const {readWorkbook}=require('../lib/xlsx');
   const dir=mkdtempSync(join(tmpdir(),'attendance-compare-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  for(const item of ['admin','lib','index.js','template','users']) cpSync(join(root,item),join(dir,item),{recursive:true});
-  const local=require(join(dir,'admin/schedule'));
-  const {tick}=require(join(dir,'admin/runner'));
+  for(const item of ['portal','lib','index.js','template','users']) cpSync(join(root,item),join(dir,item),{recursive:true});
+  const local=require(join(dir,'portal/schedule'));
+  const {tick}=require(join(dir,'portal/runner'));
   const db=local.open();
   t.after(()=>db.close());
   let person;
@@ -295,7 +295,7 @@ test('旧分钟计划展示秒数，原样保存不取消已排队的任务', t=
 
 test('Navarch 启动信息使用北京时间，CLI 和面板共用版本', async t=>{
   const {name,version,banner}=require('../lib/navarch');
-  const {url}=require('../admin/browser');
+  const {url}=require('../portal/browser');
   const {execFileSync}=require('node:child_process');
   const cli=execFileSync(process.execPath,['index.js','--version'],{cwd:root,encoding:'utf8'}).trim();
   assert.equal(cli,version);
