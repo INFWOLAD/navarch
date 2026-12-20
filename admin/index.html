@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{name}} · 考勤管理</title>
+<link rel="stylesheet" href="/basecoat.css">
+<style>
+:root{--ink:#17191c;--muted:#667080;--line:#e1e5eb;--surface:#f6f7f9;--accent:#086755}
+body{margin:0;color:var(--ink);font:14px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:#fafbfc;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+main,.frame{width:min(1192px,100%);margin:auto;padding:0 28px}
+header{background:white;border-bottom:1px solid var(--line)}
+.brand,.bar,.inline,.options label,.field-toggle,.section-actions{display:flex;align-items:center;gap:10px}
+.bar,.section-actions{justify-content:space-between;flex-wrap:wrap}
+.brand{font-size:18px;font-weight:650;padding:18px 0}
+.brand svg{width:33px;height:33px;padding:7px;background:#181b20;color:white;border-radius:9px}
+h1,h2,h3,p{margin:0}
+h1{font-size:21px;font-weight:650}h2{font-size:17px;font-weight:640}h3{font-weight:600;font-size:15px}
+.muted,small{font-size:13px;color:var(--muted)}
+nav{display:flex;gap:22px}
+nav button{font-size:14px;font-weight:500;color:var(--muted);padding:8px 1px 12px;cursor:pointer;border-bottom:2px solid transparent}
+nav button[aria-current=page]{color:var(--ink);border-color:var(--ink)}
+nav button:hover{color:var(--ink)}
+button:not(:disabled){cursor:pointer}button:disabled{opacity:.55}
+button:focus-visible{outline:2px solid #7595aa;outline-offset:2px}
+#health{justify-content:flex-start;margin:22px 0;gap:8px 22px}
+#health span{font-size:13px;display:flex;align-items:center;gap:8px;color:#475467}
+#health span:before{content:"";width:7px;height:7px;border-radius:50%;background:#98a2b3}
+#health .good:before{background:#13926f;box-shadow:0 0 0 3px #daf6ec}
+#health .bad:before{background:#c64b2d}
+section,dialog{background:white;border:1px solid var(--line);border-radius:13px;box-shadow:0 2px 4px #1a273107}
+section{padding:22px;margin-bottom:22px}
+section>.muted{margin-top:5px}
+table{width:100%;text-align:left;border-collapse:collapse;table-layout:fixed;margin-top:18px}
+th,td{overflow-wrap:anywhere;padding:12px 10px;vertical-align:middle}
+th{background:var(--surface);color:#546174;font-weight:500;font-size:13px}
+th:first-child{border-radius:6px 0 0 6px}th:last-child{border-radius:0 6px 6px 0}
+tbody tr+tr{border-top:1px solid #edf0f4}
+tbody tr:hover{background:#fbfcfd}
+#daily th:nth-child(4){width:27%}
+#daily th:last-child{width:118px}
+#daily td:first-child{font-weight:630}
+#daily td:last-child,#daily th:last-child{text-align:right}
+#records th:first-child{width:15%}
+#records th:nth-child(3){width:13%}
+#records th:nth-child(5){width:7%}
+#records th:last-child{width:28%}
+#records td:last-child{font-size:13px;color:#566275}
+td .good,td .bad,td .off{padding:4px 9px;font-size:12px;border-radius:20px;white-space:nowrap;background:#e5f7ef;color:var(--accent)}
+td .bad{background:#ffede8;color:#ad3917}td .off{background:#f1f3f6;color:#586272}
+.empty{text-align:center;padding:28px}
+dialog{width:min(736px,96vw);margin:auto;max-height:94vh;max-height:94dvh;overscroll-behavior:contain;color:inherit;padding:0}
+dialog::backdrop{background:#10172970}
+body:has(dialog[open]){overflow:hidden}
+#form{padding:0 24px 20px}
+#form>.bar:first-child{position:sticky;top:0;background:white;border-bottom:1px solid var(--line);padding:13px 0;z-index:1}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:16px 0}
+.grid label,.date-field{display:grid;grid-template-columns:minmax(0,1fr);align-content:end;gap:5px;font-weight:500;font-size:13px;min-width:0}
+.grid :is(input,select),#date{display:block;height:38px;min-width:0;width:100%;font-weight:400;background-color:#fff;color:var(--ink);font-size:14px;line-height:1.35}
+input[type=hidden]{display:none!important}
+.picker{min-width:0;display:grid;align-content:end;gap:5px}
+.picker .select,.picker .select>button{width:100%;min-width:0}
+.picker .select>button{height:38px;padding:0 12px;background:white;text-align:left}
+.picker .select>button span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chevron{font-size:18px;line-height:1;color:var(--muted);transform:translateY(-2px)}
+.picker [data-popover]{width:100%;min-width:0;overflow-y:auto;z-index:10;background:white}
+.picker [data-popover][aria-hidden=true]{display:none}
+.picker [role=option].active{background:#edf1f4}
+.picker [role=option]{cursor:pointer}
+.picker [role=option][aria-selected=true]{font-weight:600}
+#search{margin-top:22px}
+#searchForm{display:grid;grid-template-columns:1fr 1.25fr 1.25fr auto;align-items:end;gap:16px;margin:18px 0 0}
+#searchForm .input{height:38px;min-width:0;width:100%}
+#searchStatus:not(:empty){padding-top:14px;color:#7c4220}
+#summary{margin-top:20px;font-size:15px;font-weight:600}
+#searchResults{overflow:auto}
+#punches td:first-child,#searchResults th:first-child{width:13%}
+@media(max-width:940px){
+  #searchForm{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #searchForm label:first-child,#searchBtn{grid-column:1/-1}
+  #punches td:first-child{width:auto}
+  #punches tr:has(.empty),#punches .empty{grid-column:1/-1}
+}
+@media(max-width:700px){
+  .grid .picker{grid-column:1/-1}
+  #searchForm{grid-template-columns:minmax(0,1fr)}
+}
+.grid input:disabled{background:#f3f5f7;color:#687586;opacity:1}
+.wide{grid-column:1/-1}
+.options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.options label,.field-toggle{font-size:13px;font-weight:500;cursor:pointer;gap:8px}
+input[role=switch]{appearance:none;width:32px;height:18px;flex:none;background:#cbd1d9;border-radius:20px;position:relative;cursor:pointer;margin:0}
+input[role=switch]:before{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:white;top:2px;left:2px;box-shadow:0 1px 2px #0002}
+input[role=switch]:checked{background:var(--accent)}
+input[role=switch]:checked:before{left:16px}
+#planHint{margin-top:10px}
+.actions{display:grid;grid-template-columns:minmax(0,1fr) 125px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);gap:12px}
+.manual{display:grid;grid-template-columns:166px minmax(0,1fr) 125px;align-items:end;gap:12px;padding:15px;margin-top:16px;border-radius:9px;background:var(--surface)}
+.manual output{min-height:38px;display:flex;align-items:center;color:var(--ink);font-size:13px;font-weight:550;overflow-wrap:anywhere}
+.manual output.invalid{color:#b93817}
+.manual+.muted{margin-top:7px}
+#msg:not(:empty),#error:not(:empty),#configMsg:not(:empty){margin:12px 0;background:#fff0eb;border-radius:8px;color:#a03c1e;padding:10px;overflow-wrap:anywhere}
+#configMsg.ok:not(:empty){background:#e5f7ef;color:#05563f}
+#settings{margin:24px auto;max-width:870px}
+#settings .grid{margin:18px 0}
+#settings .section-actions{border-top:1px solid var(--line);padding-top:17px;margin-top:20px}
+#settings .inline{flex-wrap:wrap;gap:14px 24px}
+#settings .device{border:1px solid var(--line);border-radius:10px;padding:15px;margin-top:15px}
+#settings .device .grid{margin:8px 0 0}
+#settings .field-toggle{font-size:14px}
+#settings .notice{padding:12px;background:var(--surface);border-radius:8px;margin-top:14px;font-size:13px;color:#4e5968}
+#settings .source{font-size:12px;color:#516076}
+#settings button{white-space:nowrap}
+@media(min-width:701px) and (max-height:800px){
+  .grid{gap:8px 16px;margin:12px 0}
+  #form>.bar:first-child{padding:10px 0}
+  #form{padding-bottom:14px}
+  .manual{padding:10px;margin-top:12px}
+}
+@media(max-width:1000px){
+  main,.frame{padding:0 16px}section{padding:16px}
+  th,td{padding:10px 6px}
+}
+@media(max-width:940px){
+  table,tbody{display:block;margin:0}
+  thead{display:none}
+  tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+  tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;border:1px solid var(--line);border-radius:10px}
+  td{display:block;padding:0}
+  td[data-label]::before{content:attr(data-label);display:block;color:var(--muted);font-size:12px;margin-bottom:2px}
+  #list td:nth-child(4),#list td:last-child,#history td:last-child,#history td:first-child,#history tr:has(.empty){grid-column:1/-1}
+  #list td:nth-child(5){grid-column:2;grid-row:2}
+  #list td:last-child:before{display:none}
+  #list button{width:100%}
+}
+@media(max-width:700px){
+  tbody{grid-template-columns:minmax(0,1fr)}
+  .options{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #form{padding:0 14px 16px}
+  .grid{gap:10px}
+  .grid label:nth-child(3),.grid label:nth-child(4),#settings .grid>*{grid-column:1/-1}
+  .actions,.manual{grid-template-columns:minmax(0,1fr)}
+  .manual output{min-height:24px}
+  .actions button{width:100%}
+  #health{display:grid;gap:6px}
+  nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding-bottom:8px}
+  nav button{font-size:13px;padding:8px 0;border:none;border-radius:6px}
+  nav button[aria-current=page]{background:#e8ecf1}
+  nav button:last-child{grid-column:span 2}
+  .brand{font-size:16px}
+  header small{font-size:12px}
+  .section-actions>*{flex:1}
+}
+@media(max-width:380px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .options label{font-size:12px;gap:4px}
+  .brand svg{display:none}
+  main,.frame{padding:0 10px}
+  section{padding:12px}
+}
+
+[hidden]{display:none!important}
+fieldset{min-width:0;padding:0;border:0}
+#configMsg{white-space:pre-line}
+#configActions{justify-content:flex-end;gap:10px}
+#resetConfig{margin-right:auto}
+#configActions button{min-width:0}
+#validation:not(:empty){grid-column:1/-1;font-size:13px;overflow-wrap:anywhere;color:#ae351e}
+#validation.ok:not(:empty){color:var(--accent)}
+.picker.checked{grid-template-columns:minmax(0,1fr) auto;column-gap:7px}
+.picker.checked label{grid-column:1/-1}
+.picker.checked .btn-sm-outline{height:38px;padding-inline:10px}
+#daily td:nth-child(6){font-size:13px}
+@media(max-width:550px){
+  #configActions{display:grid;grid-template-columns:1fr 1fr}
+  #resetConfig{grid-column:1/-1;width:100%}
+}
+</style>
+<header><div class="frame">
+<div class="bar"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg>{{name}} · 考勤管理</div><small class="badge-outline">v{{version}}</small></div>
+<nav aria-label="管理功能">
+<button data-view="tasks" aria-current="page">任务调度</button>
+<button data-view="query">考勤记录查询</button>
+<button data-view="attendance">考勤机</button>
+<button data-view="sftp">SFTP</button>
+<button data-view="webhook">政务钉钉 Webhook</button>
+</nav></div></header>
+<main>
+<section id="search" hidden>
+<h1>考勤记录查询</h1>
+<p class="muted">按员工、外协名册中的 OA 工号实时查询所有考勤机。起止时间均为北京时间，含首尾秒。保留同一分钟的多次打卡。</p>
+<form id="searchForm" autocomplete="off">
+<label class="date-field">OA 工号<input class="input" id="oa" type="text" required maxlength="128" placeholder="请输入完整工号"></label>
+<label class="date-field">开始时间<input class="input" id="from" type="datetime-local" step="1" required></label>
+<label class="date-field">结束时间<input class="input" id="to" type="datetime-local" step="1" required></label>
+<button type="submit" class="btn" id="searchBtn">查询记录</button>
+</form>
+<p role="status" id="searchStatus"></p>
+<div id="searchResults" hidden><p id="summary" aria-live="polite"></p>
+<table><thead><tr><th>序号</th><th>打卡日期</th><th>打卡时间</th><th>来源</th></tr></thead><tbody id="punches"></tbody></table></div>
+</section>
+<section id="settings" hidden>
+<div class="bar"><h1 id="configTitle"></h1><span class="source" id="source"></span></div>
+<p class="muted">仅保存当前类别。密码和密钥留空保留原值，以明文保存在本机，请限制文件访问权限。</p>
+<form id="connectionForm" autocomplete="off">
+<fieldset id="configFields"></fieldset>
+<p role="status" id="configMsg"></p>
+<div class="section-actions" id="configActions" hidden>
+<button class="btn-outline" type="button" id="resetConfig">恢复默认</button>
+<button class="btn-outline" type="button" id="configTest">测试连接</button>
+<button class="btn" id="configSave" type="submit">保存配置</button></div>
+</form></section>
+<div id="dashboard">
+<div id="health" class="bar"></div>
+<p id="msg" role="alert"></p>
+<section><div class="bar"><h2>每日任务</h2><button class="btn" id="add">＋ 新建任务</button></div>
+<div class="scroll"><table id="daily"><thead><tr><th>执行时间</th><th>任务</th><th>考勤日期</th><th>输出文件</th><th>方式</th><th>兜底</th><th>开启</th><th>操作</th></tr></thead><tbody id="list"></tbody></table></div></section>
+<section><div class="bar"><h2>执行记录</h2><small>最近 100 条 · 每 10 秒刷新</small></div>
+<div class="scroll"><table id="records"><thead><tr><th>计划时间</th><th>任务</th><th>考勤日期</th><th>来源</th><th>次数</th><th>状态</th><th>详情 / 日志</th></tr></thead><tbody id="history"></tbody></table></div></section>
+</div></main>
+<dialog id="editor" aria-labelledby="editor-title"><form id="form">
+<div class="bar"><h2 id="editor-title">任务设置</h2><button class="btn-sm-ghost" type="button" id="close">关闭</button></div>
+<div class="grid">
+<label>任务名称<input class="input" type="text" name="name" maxlength="60" required></label>
+<label>每日执行时间<input class="input" name="time" type="time" step="1" required></label>
+<div id="pick-fileTemplate"></div>
+<div id="pick-oaMatch"></div>
+<p id="validation" role="status" hidden></p>
+<label class="wide">输出文件名<input class="input" type="text" name="fileName" required></label>
+<div id="pick-date"></div>
+<label>失败重试次数<input class="input" name="retries" type="number" min="0" max="3" required></label>
+<label>兜底接管延迟（分钟）<input class="input" name="delay" type="number" min="0" required></label>
+<label>最大允许延迟（分钟）<input class="input" name="window" type="number" min="1" max="1440" required></label>
+</div>
+<div class="options">
+<label><input type="checkbox" role="switch" name="enabled">开启</label>
+<label><input type="checkbox" role="switch" name="fallback">启用兜底调度</label>
+<label><input type="checkbox" role="switch" name="upload">上传 SFTP</label>
+<label><input type="checkbox" role="switch" name="silence">静默模式</label>
+</div>
+<p class="muted" id="planHint" aria-live="polite"></p>
+<p class="muted">兜底需系统定期运行 fallback.js。两种调度的最大允许延迟均从计划时间算起。</p>
+<div class="bar actions"><small>更改从下一次计划生效，旧计划待补跑的任务将取消。</small><button class="btn" id="save" type="submit">保存计划</button></div>
+<div class="manual">
+<label class="date-field">手动考勤日期<input class="input" id="date" type="date"></label>
+<div><small>预计生成文件</small><output id="preview" for="date" aria-live="polite"></output></div>
+<button class="btn-outline" type="button" id="run">立即执行一次</button>
+</div>
+<p class="muted">手动使用本次填写的参数，独立于定时计划，可能覆盖同名文件。</p>
+<p id="error" role="alert"></p>
+</form></dialog>
+<script src="/select.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const form = $('form'), fields = form.elements;
+const labels = {primary:'主调度',fallback:'兜底调度',manual:'手动',success:'完成',failed:'失败',
+  expired:'已过期',unknown:'待核查',running:'执行中',uploading:'上传中',pending:'待执行',retry:'待重试',cancelled:'已取消'};
+const time = ms => new Date(ms+28800000).toISOString().slice(0,19).replace('T',' ');
+let data, current;
+async function api(path, body) {
+  const response = await fetch('/'+path,{method:body?'POST':'GET', headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const value = await response.json();
+  if (!response.ok) throw Error(value.error || '请求失败');
+  return value;
+}
+function badge(text,style) {
+  const el=document.createElement('span');
+  el.textContent=text;
+  el.className=style;
+  return el;
+}
+function row(table,values) {
+  const tr=$(table).insertRow();
+  const headers=tr.closest('table').tHead.rows[0].cells;
+  if (values.length===1) {
+    const cell=tr.insertCell();
+    cell.colSpan=headers.length;
+    cell.className='empty';
+    cell.textContent=values[0];
+    return;
+  }
+  values.forEach((value,index)=>{
+    const cell=tr.insertCell();
+    cell.dataset.label=headers[index].textContent;
+    cell.append(value);
+  });
+}
+function displayHealth(checks) {
+  const nodes=[];
+  for(const source of ['primary','fallback']) {
+    const at=checks.find(c=>c.source===source)?.at;
+    const stale=at && Date.now()-at>(source==='primary'?5:150)*1000;
+    const message=at ? (stale?'检查超时 · ':'最近检查 ')+time(at) :
+      source==='fallback'?'尚未收到 fallback.js 检查记录':'等待首次检查';
+    nodes.push(badge(labels[source]+' · '+message,at?(stale?'bad':'good'):'off'));
+  }
+  $('health').replaceChildren(...nodes);
+}
+let checkingHealth=false;
+async function refreshHealth() {
+  if(checkingHealth || selected!=='tasks' || document.hidden) return;
+  checkingHealth=true;
+  try { displayHealth(await api('health')); }
+  catch { $('health').replaceChildren(badge('无法读取调度状态','bad')); }
+  finally { checkingHealth=false; }
+}
+let revision=0;
+async function refresh() {
+  const request=++revision;
+  try {
+    const next=await api('status');
+    if (request!==revision) return;
+    data=next;
+    $('msg').textContent='';
+    displayHealth(data.checks);
+    const signature=JSON.stringify(data.tasks);
+    if ($('list').dataset.signature!==signature) {
+      $('list').dataset.signature=signature;
+      $('list').replaceChildren();
+      for (const t of data.tasks.sort((a,b)=>a.time.localeCompare(b.time))) {
+        const edit=document.createElement('button');
+        edit.className='btn-sm-outline';
+        edit.textContent='设置 / 执行';
+        edit.onclick=()=>show(t);
+        row('list',[t.time,t.name,t.date==='0'?'当日':'昨日',t.fileName,t.upload?'上传':'仅本地',t.fallback?'已勾选 · '+t.delay+' 分':'关闭',
+          badge(t.enabled?'已开启':'未开启',t.enabled?'good':'off'),edit]);
+      }
+    }
+    $('history').replaceChildren();
+    for (const r of data.runs) row('history',[time(r.due),r.name,r.date,labels[r.source]||'—',String(r.attempts),
+      badge(labels[r.state],r.state==='success'?'good':['unknown','expired','failed'].includes(r.state)?'bad':'off'),
+      [r.detail,r.logfile].filter(Boolean).join(' · ')]);
+    if (!data.runs.length) row('history',['暂无执行记录']);
+  } catch(e) { if (request===revision) $('msg').textContent=e.message; }
+}
+function planHint() {
+  $('planHint').textContent=fields.enabled.checked
+    ? '保存后每天按北京时间自动执行。'+(fields.fallback.checked?'允许兜底接管。':'仅由主调度执行。')
+    : '未开启每日自动执行，仅可手动执行。'+(fields.fallback.checked?'已保留兜底设置，开启任务后生效。':'');
+}
+fields.enabled.onchange=planHint;
+function syncDelay() {
+  planHint();
+  const {fallback,delay} = fields;
+  delay.disabled = !fallback.checked;
+  if (delay.disabled && (!Number.isInteger(delay.valueAsNumber) || delay.valueAsNumber < 0)) {
+    delay.value = current.delay;
+  }
+  fields.window.setCustomValidity(fallback.checked && fields.window.valueAsNumber <= delay.valueAsNumber
+    ? '最大允许延迟须大于兜底接管延迟' : '');
+}
+fields.fallback.onchange = fields.delay.oninput = fields.window.oninput = syncDelay;
+let validationId=0;
+function resetValidation() {
+  validationId++;
+  $('validation').hidden=true;
+  $('validation').textContent='';
+}
+async function validateSelection(kind,trigger) {
+  const id=++validationId;
+  const status=$('validation');
+  trigger.disabled=true;
+  status.hidden=false;
+  status.className='';
+  status.textContent='正在校验…';
+  try {
+    const result=await api('validate',{kind,fileTemplate:fields.fileTemplate.value,oaMatch:fields.oaMatch.value});
+    if (id===validationId) {
+      status.className='ok';
+      status.textContent=result.message;
+    }
+  } catch(e) {
+    if(id===validationId) status.textContent='校验失败 · '+e.message;
+  } finally { trigger.disabled=false; }
+}
+function show(task) {
+  resetValidation();
+  current=task;
+  picker($('pick-fileTemplate'),'fileTemplate','模板',data.presets.map(p=>[p.id,p.name]),task.fileTemplate);
+  const rosters=data.rosters.map(path=>[path,path.slice(6)]);
+  if(!data.rosters.includes(task.oaMatch)) rosters.unshift([task.oaMatch,'文件缺失 · '+task.oaMatch.slice(6)]);
+  picker($('pick-oaMatch'),'oaMatch','名册',rosters,task.oaMatch);
+  picker($('pick-date'),'date','例行考勤日期',[['0','当日'],['-1','昨日']],task.date);
+  for(const el of form.querySelectorAll('[name]')) {
+    if(el.type==='checkbox') el.checked=task[el.name];
+    else el.value=task[el.name];
+  }
+  syncDelay();
+  $('date').value=time(Date.now()+Number(task.date)*86400000).slice(0,10);
+  $('error').textContent='';
+  preview();
+  $('editor').showModal();
+  $('editor').scrollTop=0;
+}
+$('add').onclick=()=>{if(data)show({...data.presets[0],id:'',name:'新任务',fileName:'new-${date}.txt'});};
+$('close').onclick=()=>$('editor').close();
+async function submit(path) {
+  if ($('save').disabled || !form.reportValidity()) return;
+  const task={id:current.id,since:current.since};
+  for(const el of form.querySelectorAll('[name]')) task[el.name]=el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:el.value;
+  const date=$('date').value.replaceAll('-','');
+  if(path==='run' && !date) { $('error').textContent='请选择手动考勤日期'; $('date').focus(); return; }
+
+  $('save').disabled=$('run').disabled=$('close').disabled=true;
+  try {
+    if(path==='run') {
+      const {name}=await api('preview',{task,date});
+      if(!confirm('立即执行 '+task.name+'，考勤日期 '+date+'，生成 '+name+'，'+(task.upload?'将上传 SFTP':'仅生成本地文件')+'。本次不会抵扣定时任务，确认执行？'))return;
+    }
+    await api(path,{task,date});
+    $('editor').close();
+    await refresh();
+  } catch(e) {
+    $('error').textContent=e.message;
+    $('error').scrollIntoView({block:'nearest'});
+  }
+  finally { $('save').disabled=$('run').disabled=$('close').disabled=false; }
+}
+$('editor').oncancel=e=>{if($('save').disabled)e.preventDefault();};
+form.onsubmit=e=>{e.preventDefault();submit('save');};
+$('run').onclick=()=>submit('run');
+const titles={attendance:'考勤机',sftp:'SFTP',webhook:'政务钉钉 Webhook'};
+let selected='tasks', configView, dirty=false, saving=false;
+const settingsForm=$('connectionForm');
+function el(tag,text,cls) {
+  const node=document.createElement(tag);
+  if(text!==undefined) node.textContent=text;
+  if(cls) node.className=cls;
+  return node;
+}
+function button(text,click) {
+  const node=el('button',text,'btn-sm-outline');
+  node.type='button';
+  node.onclick=click;
+  return node;
+}
+let selectId=0;
+function picker(wrapper,key,label,choices,value) {
+  wrapper.classList.add('picker');
+  const id='select-'+(++selectId);
+  const title=el('label',label);
+  title.htmlFor=id;
+  const control=el('div',undefined,'select');
+  const input=el('input');
+  input.type='hidden';
+  input.name=key;
+  input.value=value;
+  const trigger=el('button',undefined,'btn-outline');
+  trigger.type='button';
+  trigger.id=id;
+  trigger.setAttribute('role','combobox');
+  trigger.setAttribute('aria-controls',id+'-items');
+  trigger.setAttribute('aria-expanded','false');
+  const caption=el('span');
+  const arrow=el('span','⌄','chevron');
+  arrow.setAttribute('aria-hidden','true');
+  trigger.append(caption,arrow);
+  const popup=el('div');
+  popup.dataset.popover='';
+  popup.setAttribute('aria-hidden','true');
+  const items=el('div');
+  items.id=id+'-items';
+  items.setAttribute('role','listbox');
+  items.setAttribute('aria-label',label);
+  for (const choice of choices) {
+    const [val,text]=Array.isArray(choice)?choice:[choice,choice];
+    const option=el('div',text);
+    option.id=id+'-option-'+items.childElementCount;
+    option.dataset.value=val;
+    option.setAttribute('role','option');
+    items.append(option);
+  }
+  popup.append(items);
+  control.append(trigger,popup,input);
+  wrapper.replaceChildren(title,control);
+  if(key==='fileTemplate'||key==='oaMatch') {
+    wrapper.classList.add('checked');
+    const check=button('校验',()=>validateSelection(key==='fileTemplate'?'template':'roster',check));
+    check.setAttribute('aria-label','校验'+label);
+    wrapper.append(check);
+    control.addEventListener('change',resetValidation);
+  }
+  initBasecoatSelect(control);
+  trigger.addEventListener('click',()=>{
+    const rect=trigger.getBoundingClientRect();
+    const dialog=trigger.closest('dialog')?.getBoundingClientRect();
+    const below=(dialog?.bottom??innerHeight)-rect.bottom-14;
+    const above=rect.top-(dialog?.top??0)-60;
+    const flip=below<Math.min(items.scrollHeight+8,245) && above>below;
+    popup.dataset.side=flip?'top':'bottom';
+    popup.style.maxHeight=Math.max(72,Math.min(245,flip?above:below))+'px';
+  },true);
+  control.addEventListener('change',()=>{
+    if(key==='fileTemplate') preview();
+    if(settingsForm.contains(control)) {dirty=true;report('');}
+  });
+  return input;
+}
+function field(parent,obj,key,label,type='text',opts={}) {
+  if(opts.items) {
+    const holder=el('div');
+    parent.append(holder);
+    return picker(holder,key,label,opts.items,obj[key]);
+  }
+  const wrapper=el('label',label,opts.wide?'wide':'');
+  const input=el('input',undefined,'input');
+  input.type=type;
+  input.name=key;
+  input.value=obj[key]??'';
+  input.autocomplete=type==='password'?'new-password':'off';
+  input.required=!opts.optional;
+  input.placeholder=opts.placeholder||'';
+  if(type==='number') {
+    input.min=opts.min??1;
+    input.max=key==='port'?65535:2147483647;
+  }
+  wrapper.append(input);
+  parent.append(wrapper);
+  return input;
+}
+function toggle(parent,obj,key,label) {
+  const wrapper=el('label',undefined,'field-toggle');
+  const input=el('input');
+  input.name=key;
+  input.type='checkbox';
+  input.checked=obj[key];
+  input.setAttribute('role','switch');
+  wrapper.append(input,label);
+  parent.append(wrapper);
+}
+function secret(parent,obj,key,label,exists,wide=false) {
+  return field(parent,obj,key,label,'password',{optional:true,wide,
+    placeholder:exists?'已配置，留空保留当前值':'尚未配置'});
+}
+function login(parent,d) {
+  field(parent,d,'host','主机地址');
+  field(parent,d,'port','端口','number');
+  field(parent,d,'user','用户名');
+  secret(parent,d,'password','密码',d.hasPassword);
+}
+function addDevice(d) {
+  const card=el('div',undefined,'device');
+  card.dataset.index=JSON.stringify(d.index);
+  const top=el('div',undefined,'bar');
+  const grid=el('div',undefined,'grid');
+  top.append(el('h3'),button('移除',()=>{
+    if($('devices').children.length===1) return report('至少保留一台考勤机');
+    if(confirm('保存后将不再采集这台考勤机，确认移除？')) {
+      card.remove();
+      numberDevices();
+      dirty=true;
+    }
+  }));
+  login(grid,d);
+  field(grid,d,'protocol','协议','text',{items:['http','https']});
+  field(grid,d,'channel','通道（可留空）','text',{optional:true});
+  card.append(top,grid);
+  $('devices').append(card);
+  numberDevices();
+}
+function numberDevices(){
+  [...$('devices').children].forEach((card,i)=>card.querySelector('h3').textContent='考勤机 '+(i+1));
+}
+function report(msg,ok=false) {
+  $('configMsg').textContent=msg;
+  $('configMsg').className=ok?'ok':'';
+  if(msg) $('configMsg').scrollIntoView({block:'nearest'});
+}
+function renderConfig() {
+  const cfg=configView[selected], local=configView.local.includes(selected);
+  const box=$('configFields');
+  const grid=el('div',undefined,'grid'),toggles=el('div',undefined,'inline');
+  box.replaceChildren(grid,toggles);
+  $('source').textContent='当前来源 · '+(local?'config.local.json':'config.js');
+  $('resetConfig').hidden=!local;
+  if(selected==='sftp') {
+    login(grid,cfg);
+    field(grid,cfg,'remotePath','远端目录');
+    field(grid,cfg,'timeoutMs','连接超时（毫秒）','number');
+    field(grid,cfg,'hostKeySha256','主机指纹（SHA256，可留空）','text',{optional:true,wide:true});
+    toggle(toggles,cfg,'ignoreKey','跳过服务器主机密钥校验');
+    box.append(el('p','测试连接只登录并检查远端目录，不写入文件。跳过校验会无条件信任服务器。建议保留校验，并在首次使用前通过命令行确认指纹。更换地址、端口或用户时请重新填写密码。','notice'));
+  } else if(selected==='webhook') {
+    secret(grid,cfg,'url','机器人地址'+(cfg.domain?' · '+cfg.domain:''),cfg.hasUrl,true);
+    secret(grid,cfg,'signingSecret','加签密钥',cfg.hasSecret);
+    field(grid,cfg,'timeoutMs','请求超时（毫秒）','number');
+    toggle(toggles,cfg,'sendOnSuccess','成功时发送');
+    toggle(toggles,cfg,'sendOnFailure','失败时发送');
+    box.append(el('p','测试只探测网关，不发送群消息。请使用含 access_token 的 HTTPS 地址，更换地址时需重新输入密钥。任务开启静默模式后会跳过成功通知。','notice'));
+  } else {
+    for(const [key,label,min] of [['count','每页条数',1],['maxPages','最大页数',1],['timeoutMs','请求超时（毫秒）',1],
+        ['pageDelayMs','翻页间隔（毫秒）',0],['retryDelayMs','重试间隔（毫秒）',0]]) {
+      field(grid,cfg,key,label,'number',{min});
+    }
+    field(grid,cfg,'encoding','响应编码','text',{items:new Set(['auto','utf-8','gb18030','gbk',cfg.encoding])});
+    box.append(el('p','测试会逐台读取考勤接口。所有设备均拉取成功后才生成文件。更换地址、协议、端口或用户时请重新填写密码。','notice'));
+    const devices=el('div');
+    devices.id='devices';
+    box.append(devices);
+    for(const d of cfg.devices) addDevice(d);
+    const add=button('＋ 添加考勤机',()=>{
+      addDevice({index:null,port:80,protocol:'http'});
+      dirty=true;
+      devices.lastElementChild.querySelector('input').focus();
+    });
+    add.style.marginTop='14px';
+    box.append(add);
+  }
+  dirty=false;
+  $('configActions').hidden=false;
+}
+function readFields(parent) {
+  return Object.fromEntries([...parent.querySelectorAll('[name]')].map(e=>[e.name,
+    e.type==='number'?e.valueAsNumber:e.type==='checkbox'?e.checked:e.value]));
+}
+async function switchTab(key) {
+  if(saving || (dirty && !confirm('离开将放弃未保存的修改，继续吗？'))) return;
+  dirty=false;
+  selected=key;
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.view===key?'page':'false'));
+  $('dashboard').hidden=key!=='tasks';
+  $('search').hidden=key!=='query';
+  if(key!=='query') clearSearch();
+  $('settings').hidden=key==='tasks'||key==='query';
+  $('configFields').replaceChildren();
+  $('configActions').hidden=true;
+  report('');
+  if(key==='tasks') return refresh();
+  if(key==='query') return $('oa').focus();
+  $('configTitle').textContent=titles[key]+'配置';
+  $('source').textContent='读取中…';
+  try {
+    const value=await api('connections');
+    if(selected!==key) return;
+    configView=value;
+    renderConfig();
+  } catch(e) { if(selected===key) report(e.message); }
+}
+async function persist(reset,test=false) {
+  if(saving) return;
+  if(reset && !confirm('清除本组面板覆盖，恢复 config.js 中的配置？')) return;
+  let value;
+  if(!reset) {
+    value=readFields(selected==='attendance'?$('configFields').firstElementChild:$('configFields'));
+    if(selected==='attendance') {
+      value.devices=[...$('devices').children].map(c=>({...readFields(c),index:JSON.parse(c.dataset.index)}));
+    }
+    if(selected==='sftp' && value.ignoreKey && !configView.sftp.ignoreKey &&
+      !confirm('将跳过服务器身份校验，确认继续？')) return;
+  }
+  saving=true;
+  $('configTest').disabled=$('configSave').disabled=$('resetConfig').disabled=true;
+  $('configFields').disabled=true;
+  try {
+    const payload={group:selected,revision:configView.revision,value,reset};
+    if(test) {
+      report('正在测试当前表单，配置不会保存…',true);
+      const result=await api('probe',payload);
+      report(result.message,result.ok);
+      return;
+    }
+    configView=await api('connections',payload);
+    renderConfig();
+    report(reset?'已恢复默认配置。':'已保存。下次执行生效，尚未测试连接。',true);
+  } catch(e) { report(e.message); }
+  finally {
+    saving=false;
+    $('configFields').disabled=$('configTest').disabled=$('configSave').disabled=$('resetConfig').disabled=false;
+  }
+}
+settingsForm.oninput=()=>{dirty=true;report('');};
+settingsForm.onsubmit=e=>{e.preventDefault();persist(false);};
+$('resetConfig').onclick=()=>persist(true);
+$('configTest').onclick=()=>{if(settingsForm.reportValidity()) persist(false,true);};
+for(const b of document.querySelectorAll('nav button')) b.onclick=()=>switchTab(b.dataset.view);
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+
+const searchForm=$('searchForm');
+const today=time(Date.now()).slice(0,10);
+$('from').value=today+'T00:00:00';
+$('to').value=today+'T23:59:59';
+let searchVersion=0;
+function clearSearch() {
+  searchVersion++;
+  $('punches').replaceChildren();
+  $('searchResults').hidden=true;
+  $('searchStatus').textContent='';
+  $('summary').textContent='';
+}
+searchForm.oninput=clearSearch;
+searchForm.onsubmit=async event=>{
+  event.preventDefault();
+  if($('searchBtn').disabled) return;
+  clearSearch();
+  const version=searchVersion;
+  $('searchBtn').disabled=true;
+  $('searchStatus').textContent='正在读取名册和考勤机记录…';
+  try {
+    const result=await api('query',{oa:$('oa').value.trim(),from:$('from').value,to:$('to').value});
+    if(version!==searchVersion) return;
+    const {name,oa,records}=result;
+    $('searchStatus').textContent='';
+    $('summary').textContent=name+' · '+oa+'　共 '+records.length+' 条';
+    for(const [i,record] of records.entries()){
+      const [date,clock]=time(record.timestamp).split(' ');
+      row('punches',[String(i+1),date,clock,'考勤机 '+record.device]);
+    }
+    if(!records.length) row('punches',['所选时间内没有打卡记录']);
+    $('searchResults').hidden=false;
+  } catch(e) {
+    if(version===searchVersion) $('searchStatus').textContent=e.message;
+  } finally { $('searchBtn').disabled=false; }
+};
+
+let previewRequest=0;
+async function preview() {
+  const request=++previewRequest;
+  const date=$('date').value.replaceAll('-','');
+  const task={fileName:fields.fileName.value,fileTemplate:fields.fileTemplate.value};
+  const output=$('preview');
+  output.className='';
+  output.textContent='计算中…';
+  try {
+    const result=await api('preview',{task,date});
+    if (request===previewRequest) output.textContent=result.name;
+  } catch(e) {
+    if(request!==previewRequest) return;
+    output.className='invalid';
+    output.textContent=e.message;
+  }
+}
+$('date').oninput=fields.fileName.oninput=preview;
+
+refresh();
+setInterval(refreshHealth,1000);
+setInterval(()=>{if(selected==='tasks')refresh();},10000);
+</script>
+</html>
