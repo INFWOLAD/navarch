@@ -39,7 +39,7 @@ function parseTask(json) {
 function rosterFiles(directory = path.join(root, 'users')) {
   try {
     return readdirSync(directory, { withFileTypes:true })
-      .filter(entry => entry.isFile() && !/^(?:~\$|\.)/.test(entry.name) &&
+      .filter(entry => entry.isFile() && !/^(?:contractor\.)?template\.xlsx$/i.test(entry.name) && !/^(?:~\$|\.)/.test(entry.name) &&
         !/[\\:\x00-\x1f]/.test(entry.name) && /\.xlsx$/i.test(entry.name))
       .map(entry => 'users/' + entry.name)
       .sort((a,b)=>a.localeCompare(b,'zh-CN'));

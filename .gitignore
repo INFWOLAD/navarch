@@ -1,7 +1,7 @@
 # Deployment files, including local edits and backup copies
 /config*
-/template/
-/users/
+/template/*
+/users/*
 /data/
 /logs/
 /output/
@@ -45,18 +45,13 @@ Thumbs.db
 .vscode/
 .idea/
 node_modules/
-# Only the reviewed examples are intended for version control.
-/examples/*
-!/examples/config.example.js
-!/examples/template/
-!/examples/users/
-/examples/template/*
-!/examples/template/staff-morning.json
-!/examples/template/staff-afternoon.json
-!/examples/template/staff-yesterday.json
-!/examples/template/contractor-morning.json
-!/examples/template/contractor-afternoon.json
-!/examples/template/contractor-yesterday.json
-/examples/users/*
-!/examples/users/staff.example.xlsx
-!/examples/users/contractor.example.xlsx
+# Public templates only
+!/config.template.js
+!/users/template.xlsx
+!/users/contractor.template.xlsx
+!/template/contractor-afternoon.template.json
+!/template/contractor-morning.template.json
+!/template/contractor-yesterday.template.json
+!/template/staff-afternoon.template.json
+!/template/staff-morning.template.json
+!/template/staff-yesterday.template.json
